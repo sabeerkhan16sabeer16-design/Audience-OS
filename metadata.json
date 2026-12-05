@@ -1,0 +1,6 @@
+{
+  "name": "AudienceOS",
+  "description": "Decode your audience. Visualize content DNA, map traffic, and unlock growth in interactive 3D.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

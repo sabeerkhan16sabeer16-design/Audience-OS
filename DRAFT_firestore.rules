@@ -1,0 +1,200 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser(userId) {
+      return isSignedIn()
+        && request.auth.uid == userId
+        && request.auth.token.email_verified == true;
+    }
+
+    function isValidPlatform(platform) {
+      return platform in [
+        'YouTube',
+        'TikTok',
+        'Instagram',
+        'Facebook Reels',
+        'YouTube Shorts',
+        'X/Twitter Video',
+        'LinkedIn Video',
+        'Custom Channel'
+      ];
+    }
+
+    function isValidVideoStatus(status) {
+      return status in ['Draft', 'Scheduled', 'Published'];
+    }
+
+    function isValidCreatorAccount(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'accountName',
+          'handle',
+          'platform',
+          'connected',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'accountName',
+          'handle',
+          'platform',
+          'customChannelLabel',
+          'connected',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.accountName is string
+        && data.accountName.size() >= 1
+        && data.accountName.size() <= 80
+        && data.handle is string
+        && data.handle.size() >= 2
+        && data.handle.size() <= 60
+        && data.platform is string
+        && data.platform.size() <= 40
+        && isValidPlatform(data.platform)
+        && (!('customChannelLabel' in data) || (data.customChannelLabel is string && data.customChannelLabel.size() <= 60))
+        && data.connected is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidScheduledVideo(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'accountId',
+          'accountHandle',
+          'title',
+          'caption',
+          'videoFileName',
+          'scheduledAt',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'accountId',
+          'accountHandle',
+          'title',
+          'caption',
+          'videoFileName',
+          'scheduledAt',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.accountId is string
+        && isValidId(data.accountId)
+        && data.accountHandle is string
+        && data.accountHandle.size() >= 2
+        && data.accountHandle.size() <= 60
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 120
+        && data.caption is string
+        && data.caption.size() <= 500
+        && data.videoFileName is string
+        && data.videoFileName.size() >= 1
+        && data.videoFileName.size() <= 140
+        && data.scheduledAt is string
+        && data.scheduledAt.size() >= 4
+        && data.scheduledAt.size() <= 40
+        && data.status is string
+        && data.status.size() <= 20
+        && isValidVideoStatus(data.status)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId}/creatorAccounts/{accountId} {
+      allow get: if isSignedIn() && request.auth.uid == userId && isValidId(userId) && isValidId(accountId);
+      allow list: if isSignedIn() && request.auth.uid == userId && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser(userId)
+        && isValidId(userId)
+        && isValidId(accountId)
+        && isValidCreatorAccount(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser(userId)
+        && isValidId(userId)
+        && isValidId(accountId)
+        && isValidCreatorAccount(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'accountName',
+          'handle',
+          'platform',
+          'customChannelLabel',
+          'connected',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser(userId) && isValidId(userId) && isValidId(accountId);
+    }
+
+    match /users/{userId}/scheduledVideos/{videoId} {
+      allow get: if isSignedIn() && request.auth.uid == userId && isValidId(userId) && isValidId(videoId);
+      allow list: if isSignedIn() && request.auth.uid == userId && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser(userId)
+        && isValidId(userId)
+        && isValidId(videoId)
+        && isValidScheduledVideo(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser(userId)
+        && isValidId(userId)
+        && isValidId(videoId)
+        && isValidScheduledVideo(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().accountId == existing().accountId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'caption',
+          'videoFileName',
+          'scheduledAt',
+          'status',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser(userId) && isValidId(userId) && isValidId(videoId);
+    }
+  }
+}

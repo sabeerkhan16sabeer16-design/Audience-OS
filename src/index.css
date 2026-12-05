@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Outfit", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: #070d1f;
+    background-image:
+      radial-gradient(circle at 20% 15%, rgba(56, 189, 248, 0.1), transparent 45%),
+      radial-gradient(circle at 80% 25%, rgba(99, 102, 241, 0.1), transparent 48%),
+      linear-gradient(180deg, #070d1f 0%, #09122b 55%, #0c1736 100%);
+    background-attachment: fixed;
+    color: #f8fafc;
+    font-family: var(--font-sans);
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+.calm-card {
+  background-color: rgba(13, 23, 50, 0.86);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  box-shadow: 0 12px 30px -16px rgba(2, 6, 23, 0.65);
+}
+
+.calm-card-elevated {
+  background-color: rgba(16, 28, 60, 0.92);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  box-shadow: 0 18px 40px -18px rgba(2, 6, 23, 0.8);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
